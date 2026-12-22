@@ -1,0 +1,253 @@
+spec_version: "0.1"
+status: draft
+name:
+  product: "SEC365 FLIDS Resilience"
+  module: "Trust & Robust Aggregation Gateway"
+  naming_note: "Nome provisório sujeito a verificação de homônimos, marcas, domínios e disponibilidade comercial."
+
+positioning:
+  summary: "Gateway servidor-side para avaliar, restringir e auditar atualizações de clientes antes da agregação federada em contextos de detecção de intrusão de rede."
+  research_product_boundary: "O benchmark mede evidências; o MVP operacionaliza controles. Nenhum claim comercial depende de resultado ainda não validado."
+  independence: "Especificação autônoma. Integrações com plataformas externas são opcionais e futuras."
+
+buyer:
+  economic_buyers:
+    - "MSSP operando modelos para múltiplos clientes"
+    - "SOC central de organização distribuída"
+    - "operadora/provedor com filiais ou tenants federados"
+    - "fornecedor de NIDS com estratégia de aprendizado federado"
+  users:
+    - "engenheiro de detecção"
+    - "engenheiro de ML de segurança"
+    - "analista/líder de SOC"
+    - "auditoria e compliance"
+
+pain:
+  primary: "Ausência de controle, evidência e auditabilidade sobre quais atualizações federadas influenciam o modelo global."
+  secondary:
+    - "dificuldade de distinguir heterogeneidade benigna de anomalia"
+    - "falta de política declarativa para agregação robusta"
+    - "ausência de trilha de auditoria por rodada e cliente"
+    - "incerteza sobre trade-off entre mitigação e utilidade limpa"
+
+value_proposition:
+  statement: "Reduzir risco operacional de agregação federada com política declarativa, scoring de confiança, agregação robusta, auditoria e relatórios, sem exigir dados brutos dos clientes."
+  claim_limits:
+    - "Não prometer detecção universal de backdoor."
+    - "Não prometer prevenção de todo envenenamento."
+    - "Não afirmar garantia formal de privacidade."
+    - "Não substituir investigação humana."
+    - "Não generalizar resultados sintéticos para produção sem piloto."
+
+deployment:
+  initial_mode: offline_laboratory
+  target_modes:
+    - offline_batch_evaluation
+    - sidecar_service_monitoring
+    - sidecar_service_enforcement_after_validation
+  data_boundary: "O gateway processa atualizações/metadados no servidor; fluxos brutos permanecem fora do escopo do MVP."
+  default_enforcement: monitoring_only
+
+inputs:
+  policy_file:
+    format: yaml
+    required: true
+  update_batch:
+    format: local_json_or_binary_container_to_be_finalized
+    required: true
+    fields:
+      - round_id
+      - model_version
+      - client_updates
+      - aggregation_context
+  client_update:
+    required_fields:
+      - client_id
+      - update_vector
+      - sample_count
+      - local_epochs
+    optional_fields:
+      - training_loss
+      - data_schema_version
+      - client_metadata_hash
+      - submitted_at
+
+policy_schema:
+  version: string
+  mode:
+    enum: [simulation, monitoring, enforcement]
+  aggregation:
+    method:
+      enum: [fedavg, clipped_fedavg, median, trimmed_mean, krum, multi_krum]
+    clip_norm: nullable_float
+    trim_fraction: float
+    num_byzantine: integer
+  screening:
+    enabled: boolean
+    z_threshold: float
+    min_samples_per_client: integer
+  trust:
+    enabled: boolean
+    history_half_life_rounds: float
+    weights:
+      current_anomaly: float
+      historical_reputation: float
+      consistency: float
+  actions:
+    review_threshold: float
+    quarantine_threshold: float
+    require_human_approval_for_quarantine: boolean
+  audit:
+    retention_days: integer
+    include_vector_hashes: boolean
+    include_full_vectors: boolean
+
+modules:
+  policy_engine:
+    purpose: "Validar e versionar políticas antes de qualquer decisão."
+    acceptance:
+      - "rejeitar YAML inválido com mensagem acionável"
+      - "registrar hash da política em cada decisão"
+  batch_intake:
+    purpose: "Validar dimensões, tipos, cliente, rodada e completude do lote."
+    acceptance:
+      - "rejeitar vetores com dimensão incompatível"
+      - "não aceitar clientes duplicados na mesma rodada"
+  screening:
+    purpose: "Calcular norma, distância ao centro robusto e flags transparentes."
+    acceptance:
+      - "produzir scores determinísticos para a mesma entrada"
+      - "separar score de veredito operacional"
+  trust_ledger:
+    purpose: "Manter reputação temporal por cliente sem acessar dados brutos."
+    acceptance:
+      - "atualizar score com decaimento configurável"
+      - "preservar histórico suficiente para auditoria"
+  robust_aggregation_core:
+    purpose: "Aplicar agregador configurado às atualizações admitidas."
+    acceptance:
+      - "suportar FedAvg, clipping, mediana, trimmed mean e Krum-like"
+      - "registrar seleção, clipping e exclusões"
+  decision_engine:
+    purpose: "Mapear scores e política para ações aceitar, clipar, revisar ou excluir."
+    acceptance:
+      - "modo monitoramento nunca exclui automaticamente"
+      - "quarentena exige aprovação humana por padrão"
+  audit_store:
+    purpose: "Persistir evidência completa da decisão."
+    acceptance:
+      - "cada rodada possui identificador, hash de política e resultado"
+      - "exportação não contém segredos"
+  report_exporter:
+    purpose: "Produzir relatórios operacionais e científicos."
+    acceptance:
+      - "JSON completo e CSV tabular por cliente"
+      - "resumo explicável por rodada"
+  api_layer:
+    purpose: "Expor operações essenciais para integração futura."
+    acceptance:
+      - "contrato inicial em product/api_contract.yaml"
+      - "implementação somente após estabilização do núcleo offline"
+
+outputs:
+  round_decision:
+    fields:
+      - round_id
+      - policy_hash
+      - aggregation_method
+      - accepted_clients
+      - clipped_clients
+      - review_clients
+      - excluded_clients
+      - aggregate_update_reference
+      - decision_timestamp
+  client_findings:
+    fields:
+      - client_id
+      - update_norm
+      - distance_score
+      - trust_score
+      - action
+      - explanation_factors
+  audit_record:
+    fields:
+      - input_batch_hash
+      - policy_hash
+      - decision
+      - operator_overrides
+      - software_version
+
+metrics:
+  security_validation:
+    - bsr_reduction_vs_fedavg
+    - cad_introduced
+    - malicious_update_recall_controlled
+    - benign_false_positive_rate
+    - per_class_recall_preservation
+  operations:
+    - batch_evaluation_latency_ms
+    - updates_processed_per_second
+    - audit_completeness_ratio
+    - policy_validation_error_rate
+  product_value:
+    - time_to_triage_round
+    - time_to_change_policy
+    - operator_override_rate
+    - pilot_expansion_intent
+
+non_goals:
+  - "coleta ou inspeção de tráfego real"
+  - "treinamento federado completo de produção"
+  - "garantia formal de privacidade"
+  - "bloqueio irreversível sem revisão"
+  - "dashboard web completo no MVP"
+  - "integração com redes reais sem autorização e piloto"
+
+acceptance_tests:
+  offline:
+    - "processar lote sintético com cinco clientes"
+    - "detectar vetor extremo simples em condição controlada"
+    - "preservar utilidade em conjunto de validação sintético dentro de limiar definido pelo piloto"
+    - "produzir decisão idêntica em execução repetida com mesma entrada"
+  governance:
+    - "modo monitoramento não executa exclusão automática"
+    - "quarentena requer aprovação humana"
+    - "relatório contém limitações e não veredito de malícia"
+
+pilot_criteria:
+  required_before_start:
+    - "benchmark sintético analisado"
+    - "pelo menos um dataset público documentado"
+    - "ambiente isolado e autorizado"
+    - "modo monitoramento inicial"
+    - "critérios de parada para falsos positivos"
+    - "métricas de utilidade definidas pelo operador"
+  success_examples:
+    - "redução mensurável de influência de updates extremos sem perda inaceitável de utilidade"
+    - "trilha de auditoria completa em pelo menos 95% das rodadas do piloto"
+    - "tempo de triagem reduzido ou explicabilidade melhor avaliada pelo operador"
+  stop_examples:
+    - "FPR operacional acima do limite acordado"
+    - "CAD acima do limite acordado"
+    - "latência incompatível com a rodada federada"
+    - "incapacidade de explicar decisões críticas"
+
+roadmap:
+  phase_0_research:
+    - "completar matriz experimental"
+    - "validar limites de detector simples"
+  phase_1_offline_prototype:
+    - "implementar policy engine e batch intake"
+    - "conectar agregadores testados"
+    - "gerar relatório auditável"
+  phase_2_controlled_pilot:
+    - "modo monitoramento em laboratório federado"
+    - "integração mínima com orquestrador autorizado"
+  phase_3_beta:
+    - "trust ledger persistente"
+    - "SIEM/SOAR export"
+    - "controles multi-tenant"
+  phase_4_commercial:
+    - "hardening e suporte"
+    - "documentação operacional"
+    - "evidências validadas de eficácia"

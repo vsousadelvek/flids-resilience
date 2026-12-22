@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 640 180" role="img" aria-labelledby="title desc">
+  <title id="title">SEC365 FLIDS Resilience</title>
+  <desc id="desc">Simple shield and federated nodes visual identity.</desc>
+  <defs>
+    <linearGradient id="shieldGradient" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#155e75"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="180" rx="24" fill="#0f172a"/>
+  <path d="M88 24 L142 44 V86 C142 122 119 148 88 162 C57 148 34 122 34 86 V44 Z" fill="url(#shieldGradient)"/>
+  <path d="M88 40 L124 54 V86 C124 112 108 132 88 144 C68 132 52 112 52 86 V54 Z" fill="#0f172a" opacity="0.72"/>
+  <g fill="none" stroke="#5eead4" stroke-width="5" stroke-linecap="round">
+    <path d="M69 91 L88 72 L108 91"/>
+    <path d="M88 72 V119"/>
+    <path d="M69 91 H108"/>
+  </g>
+  <circle cx="69" cy="91" r="8" fill="#99f6e4"/>
+  <circle cx="108" cy="91" r="8" fill="#99f6e4"/>
+  <circle cx="88" cy="119" r="8" fill="#99f6e4"/>
+  <circle cx="88" cy="72" r="9" fill="#facc15"/>
+  <text x="174" y="75" fill="#f8fafc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="36" font-weight="700">SEC365</text>
+  <text x="174" y="116" fill="#5eead4" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="30" font-weight="650">FLIDS Resilience</text>
+  <text x="174" y="145" fill="#94a3b8" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15">nome provisório • avaliação defensiva federada</text>
+</svg>

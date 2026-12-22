@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flids-resilience"
+version = "0.1.0"
+description = "Controlled resilience benchmark for federated network intrusion detection"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT for code; CC BY 4.0 for documentation" }
+authors = [
+  { name = "Pedro Nonato" }
+]
+dependencies = [
+  "numpy>=1.24",
+  "torch>=2.0",
+  "PyYAML>=6.0"
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7.0"
+]
+
+[project.scripts]
+flids-prepare-data = "flids_resilience.cli:prepare_data_entry"
+flids-run-experiment = "flids_resilience.cli:run_experiment_entry"
+flids-aggregate-results = "flids_resilience.cli:aggregate_results_entry"
+flids-demo-scenarios = "flids_resilience.cli:demo_scenarios_entry"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

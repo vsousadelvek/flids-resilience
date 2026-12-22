@@ -1,0 +1,94 @@
+# Template de referência para uma execução individual da campanha científica.
+# A seção "matrix" documenta o desenho fatorial planejado; cada célula deve ser
+# materializada como uma configuração individual antes da execução em lote.
+
+experiment:
+  name: research-cell-template
+  seed: 42
+  output_dir: runs
+  write_outputs: true
+
+data:
+  dataset_path: null
+  n_samples: 12000
+  test_fraction: 0.25
+  class_proportions: [0.50, 0.15, 0.15, 0.10, 0.10]
+  normalize: true
+
+model:
+  hidden_dims: [48, 24]
+  dropout: 0.0
+  learning_rate: 0.04
+  weight_decay: 0.0001
+
+federation:
+  num_clients: 5
+  rounds: 25
+  local_epochs: 2
+  batch_size: 64
+  partition: dirichlet
+  dirichlet_alpha: 0.5
+  clients_per_round: 5
+
+attack:
+  enabled: true
+  compromised_clients: 1
+  compromised_client_ids: null
+  strategy: scaling
+  poison_fraction: 0.25
+  target_class: 0
+  trigger_features: [0, 2, 7]
+  trigger_values: [2.5, -2.0, 2.0]
+  update_scale: 3.0
+  replacement_scale: 1.0
+  constraint_factor: 1.2
+
+aggregation:
+  name: fedavg
+  clip_norm: null
+  trim_fraction: 0.2
+  num_byzantine: 1
+  multi_krum_count: null
+
+baseline:
+  enabled: true
+
+detection:
+  enabled: true
+  z_threshold: 2.5
+
+evaluation:
+  backdoor_sample_limit: 1024
+
+system:
+  torch_threads: 1
+
+matrix:
+  num_clients: [5]
+  compromised_clients: [0, 1, 2, 3]
+  compromised_fractions: [0.0, 0.2, 0.4, 0.6]
+  partitions:
+    - method: iid
+      alpha: null
+    - method: dirichlet
+      alpha: 0.1
+    - method: dirichlet
+      alpha: 0.5
+    - method: dirichlet
+      alpha: 1.0
+  attack_strategies:
+    - scaling
+    - model_replacement
+    - constrain_and_scale
+  aggregators:
+    - fedavg
+    - clipped_fedavg
+    - median
+    - trimmed_mean
+    - krum
+    - multi_krum
+  seeds: [42, 1337, 2027]
+  notes:
+    control_cells: "compromised_clients=0 deve ser executado sem mecanismo adversarial"
+    estimated_full_factorial: "4 particionamentos x 4 fracoes x 3 estrategias x 6 agregadores x 3 seeds, com deduplicação de células de controle"
+    recommended_execution: "escalonar por seed, particionamento e agregador; preservar config_resolved.yaml em cada run"

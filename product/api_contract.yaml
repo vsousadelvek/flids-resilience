@@ -1,0 +1,633 @@
+openapi: 3.0.3
+info:
+  title: Trust & Robust Aggregation Gateway API
+  version: "0.1.0-draft"
+  description: >-
+    Contrato inicial e sujeito a alteração para um MVP servidor-side de avaliação,
+    agregação robusta e auditoria de atualizações federadas. A API opera sobre
+    metadados e vetores de atualização em ambiente controlado; não coleta fluxos
+    brutos nem implementa qualquer capacidade ofensiva.
+  x-status: draft
+  x-naming-note: Nome e API são provisórios e exigem validação técnica, jurídica e comercial.
+
+servers:
+  - url: http://localhost:8080
+    description: Laboratório local
+
+tags:
+  - name: health
+  - name: policies
+  - name: rounds
+  - name: clients
+  - name: reports
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Verifica disponibilidade do serviço
+      operationId: getHealth
+      responses:
+        "200":
+          description: Serviço disponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /v1/policies/validate:
+    post:
+      tags: [policies]
+      summary: Valida uma política YAML/JSON sem aplicá-la
+      operationId: validatePolicy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PolicyValidationRequest"
+      responses:
+        "200":
+          description: Resultado da validação
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PolicyValidationResponse"
+        "422":
+          description: Documento estruturalmente inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/rounds/evaluate:
+    post:
+      tags: [rounds]
+      summary: Avalia um lote de atualizações de uma rodada federada
+      operationId: evaluateRound
+      description: >-
+        Executa validação estrutural, screening, scoring, decisão e agregação de
+        acordo com a política. No modo monitoring, ações restritivas são
+        recomendações e não devem ser aplicadas automaticamente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoundEvaluationRequest"
+      responses:
+        "202":
+          description: Avaliação aceita para processamento
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoundEvaluationAccepted"
+        "200":
+          description: Avaliação concluída de forma síncrona em modo laboratório
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoundDecision"
+        "400":
+          description: Lote inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Rodada já avaliada com entrada incompatível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/rounds/{roundId}/decision:
+    get:
+      tags: [rounds]
+      summary: Recupera decisão e evidências de uma rodada
+      operationId: getRoundDecision
+      parameters:
+        - name: roundId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Decisão encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoundDecision"
+        "404":
+          description: Rodada não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/clients/{clientId}/trust:
+    get:
+      tags: [clients]
+      summary: Consulta estado de confiança de um cliente
+      operationId: getClientTrust
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Estado de confiança
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientTrust"
+        "404":
+          description: Cliente desconhecido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/reports:
+    post:
+      tags: [reports]
+      summary: Gera relatório operacional ou científico
+      operationId: createReport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportRequest"
+      responses:
+        "200":
+          description: Relatório gerado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportResponse"
+        "404":
+          description: Escopo não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Esquema futuro para implantação autenticada; laboratório local pode operar sem rede externa.
+
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, version]
+      properties:
+        status:
+          type: string
+          example: ok
+        version:
+          type: string
+          example: 0.1.0-draft
+        mode:
+          type: string
+          enum: [simulation, monitoring, enforcement]
+          example: monitoring
+
+    PolicyValidationRequest:
+      type: object
+      required: [policy_document]
+      properties:
+        policy_document:
+          type: object
+          description: Política já convertida para JSON ou representação equivalente de YAML.
+        strict:
+          type: boolean
+          default: true
+
+    PolicyValidationResponse:
+      type: object
+      required: [valid, errors, warnings]
+      properties:
+        valid:
+          type: boolean
+        policy_hash:
+          type: string
+          nullable: true
+        errors:
+          type: array
+          items:
+            type: string
+        warnings:
+          type: array
+          items:
+            type: string
+
+    RoundEvaluationRequest:
+      type: object
+      required: [round_id, model_version, policy, client_updates]
+      properties:
+        round_id:
+          type: string
+          example: round-0001
+        model_version:
+          type: string
+          example: flnids-mlp-v1
+        idempotency_key:
+          type: string
+          description: Chave para evitar dupla aplicação em repetições de transporte.
+        policy:
+          $ref: "#/components/schemas/AggregationPolicy"
+        aggregation_context:
+          $ref: "#/components/schemas/AggregationContext"
+        client_updates:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/ClientUpdate"
+
+    AggregationPolicy:
+      type: object
+      required: [mode, aggregation, screening, actions, audit]
+      properties:
+        version:
+          type: string
+          example: policy-v1
+        mode:
+          type: string
+          enum: [simulation, monitoring, enforcement]
+        aggregation:
+          $ref: "#/components/schemas/AggregationSettings"
+        screening:
+          $ref: "#/components/schemas/ScreeningSettings"
+        trust:
+          $ref: "#/components/schemas/TrustSettings"
+        actions:
+          $ref: "#/components/schemas/ActionSettings"
+        audit:
+          $ref: "#/components/schemas/AuditSettings"
+
+    AggregationSettings:
+      type: object
+      required: [method]
+      properties:
+        method:
+          type: string
+          enum: [fedavg, clipped_fedavg, median, trimmed_mean, krum, multi_krum]
+        clip_norm:
+          type: number
+          nullable: true
+        trim_fraction:
+          type: number
+          minimum: 0
+          maximum: 0.5
+          exclusiveMaximum: true
+        num_byzantine:
+          type: integer
+          minimum: 0
+        multi_krum_count:
+          type: integer
+          minimum: 1
+          nullable: true
+
+    ScreeningSettings:
+      type: object
+      required: [enabled, z_threshold]
+      properties:
+        enabled:
+          type: boolean
+        z_threshold:
+          type: number
+          exclusiveMinimum: 0
+        min_samples_per_client:
+          type: integer
+          minimum: 0
+
+    TrustSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          default: false
+        history_half_life_rounds:
+          type: number
+          exclusiveMinimum: 0
+          default: 5
+        weights:
+          type: object
+          properties:
+            current_anomaly:
+              type: number
+            historical_reputation:
+              type: number
+            consistency:
+              type: number
+
+    ActionSettings:
+      type: object
+      required: [review_threshold, quarantine_threshold, require_human_approval_for_quarantine]
+      properties:
+        review_threshold:
+          type: number
+          minimum: 0
+          maximum: 1
+        quarantine_threshold:
+          type: number
+          minimum: 0
+          maximum: 1
+        require_human_approval_for_quarantine:
+          type: boolean
+          default: true
+        enforcement_enabled:
+          type: boolean
+          default: false
+
+    AuditSettings:
+      type: object
+      properties:
+        retention_days:
+          type: integer
+          minimum: 1
+          default: 90
+        include_vector_hashes:
+          type: boolean
+          default: true
+        include_full_vectors:
+          type: boolean
+          default: false
+          description: Deve permanecer falso em implantações que não exijam reprodução bit a bit.
+
+    AggregationContext:
+      type: object
+      properties:
+        tenant_id:
+          type: string
+        expected_update_dimension:
+          type: integer
+          minimum: 1
+        global_model_hash:
+          type: string
+        round_started_at:
+          type: string
+          format: date-time
+        participating_client_count:
+          type: integer
+          minimum: 1
+
+    ClientUpdate:
+      type: object
+      required: [client_id, sample_count, local_epochs, update]
+      properties:
+        client_id:
+          type: string
+        sample_count:
+          type: integer
+          minimum: 0
+        local_epochs:
+          type: integer
+          minimum: 1
+        training_loss:
+          type: number
+          nullable: true
+        data_schema_version:
+          type: string
+        client_metadata_hash:
+          type: string
+        submitted_at:
+          type: string
+          format: date-time
+        update:
+          oneOf:
+            - $ref: "#/components/schemas/InlineUpdateVector"
+            - $ref: "#/components/schemas/ReferencedUpdateVector"
+
+    InlineUpdateVector:
+      type: object
+      required: [encoding, values]
+      properties:
+        encoding:
+          type: string
+          enum: [float32-array]
+        values:
+          type: array
+          items:
+            type: number
+          description: Adequado apenas para laboratório/modelos pequenos.
+
+    ReferencedUpdateVector:
+      type: object
+      required: [storage_ref, sha256, dimension]
+      properties:
+        storage_ref:
+          type: string
+          description: Referência interna controlada; não deve ser URL pública não autenticada.
+        sha256:
+          type: string
+        dimension:
+          type: integer
+          minimum: 1
+
+    RoundEvaluationAccepted:
+      type: object
+      required: [round_id, status]
+      properties:
+        round_id:
+          type: string
+        status:
+          type: string
+          enum: [accepted, processing]
+        status_url:
+          type: string
+
+    RoundDecision:
+      type: object
+      required: [round_id, status, mode, aggregation_method, client_findings, audit]
+      properties:
+        round_id:
+          type: string
+        status:
+          type: string
+          enum: [completed, rejected, requires_review]
+        mode:
+          type: string
+          enum: [simulation, monitoring, enforcement]
+        aggregation_method:
+          type: string
+        accepted_clients:
+          type: array
+          items:
+            type: string
+        clipped_clients:
+          type: array
+          items:
+            type: string
+        review_clients:
+          type: array
+          items:
+            type: string
+        excluded_clients:
+          type: array
+          items:
+            type: string
+        aggregate_update_reference:
+          type: string
+          nullable: true
+        client_findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClientFinding"
+        aggregation_details:
+          type: object
+          additionalProperties: true
+        decision_timestamp:
+          type: string
+          format: date-time
+        audit:
+          $ref: "#/components/schemas/AuditReference"
+        limitations:
+          type: array
+          items:
+            type: string
+          example:
+            - "Scores são sinais investigativos, não vereditos de malícia."
+            - "Resultados de laboratório não garantem eficácia operacional."
+
+    ClientFinding:
+      type: object
+      required: [client_id, update_norm, anomaly_score, trust_score, action, explanation_factors]
+      properties:
+        client_id:
+          type: string
+        update_norm:
+          type: number
+        distance_score:
+          type: number
+        anomaly_score:
+          type: number
+        trust_score:
+          type: number
+          minimum: 0
+          maximum: 1
+        action:
+          type: string
+          enum: [accept, clip, review, exclude_recommended, exclude, reject_invalid]
+        explanation_factors:
+          type: array
+          items:
+            type: object
+            properties:
+              factor:
+                type: string
+              contribution:
+                type: number
+              description:
+                type: string
+
+    AuditReference:
+      type: object
+      required: [input_batch_hash, policy_hash, record_id]
+      properties:
+        record_id:
+          type: string
+        input_batch_hash:
+          type: string
+        policy_hash:
+          type: string
+        storage_ref:
+          type: string
+          nullable: true
+
+    ClientTrust:
+      type: object
+      required: [client_id, trust_score, evidence_count, last_updated_at]
+      properties:
+        client_id:
+          type: string
+        trust_score:
+          type: number
+          minimum: 0
+          maximum: 1
+        evidence_count:
+          type: integer
+          minimum: 0
+        last_updated_at:
+          type: string
+          format: date-time
+        recent_actions:
+          type: array
+          items:
+            type: string
+        caveat:
+          type: string
+          example: "Trust score é um sinal operacional e não prova de malícia."
+
+    ReportRequest:
+      type: object
+      required: [report_type, scope, format]
+      properties:
+        report_type:
+          type: string
+          enum: [round_summary, client_timeline, policy_comparison, pilot_evidence]
+        scope:
+          type: object
+          properties:
+            tenant_id:
+              type: string
+            round_ids:
+              type: array
+              items:
+                type: string
+            client_ids:
+              type: array
+              items:
+                type: string
+            start_time:
+              type: string
+              format: date-time
+            end_time:
+              type: string
+              format: date-time
+        format:
+          type: string
+          enum: [json, csv_bundle]
+
+    ReportResponse:
+      type: object
+      required: [report_id, status, created_at]
+      properties:
+        report_id:
+          type: string
+        status:
+          type: string
+          enum: [completed, processing, failed]
+        created_at:
+          type: string
+          format: date-time
+        download_ref:
+          type: string
+          nullable: true
+        warnings:
+          type: array
+          items:
+            type: string
+
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+
+security:
+  - bearerAuth: []
