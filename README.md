@@ -1,6 +1,10 @@
 # SEC365 FLIDS Resilience
 
-![Identidade visual provisória](assets/logo.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/flids_resilience_logo_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/flids_resilience_logo_light.png">
+  <img alt="SEC365 FLIDS Resilience" src="assets/flids_resilience_logo_light.png">
+</picture>
 
 > **Nome provisório.** `SEC365 FLIDS Resilience` e `flids-resilience` são nomes de trabalho sujeitos a verificação de homônimos, marcas, domínios e conflitos comerciais antes de qualquer uso público ou comercial.
 
