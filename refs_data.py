@@ -163,7 +163,7 @@ SECOES = [
         ("Model Cards for Model Reporting", "FAccT 2019",
          "https://arxiv.org/abs/1810.03993",
          "Propõe documentação de uso, métricas, limitações e contextos de modelos. Inspira relatórios de evidência e comunicação responsável.", "PRODUTO", False),
-        ("Datasheets for Datasets", "ACM TIST 2021",
+        ("Datasheets for Datasets", "Communications of the ACM 2021 / arXiv 2018",
          "https://arxiv.org/abs/1803.09010",
          "Modelo de documentação de origem, composição, uso e riscos de datasets. Essencial para ingestão futura de dados públicos.", "METODOLOGIA", True),
     ]),

@@ -285,7 +285,7 @@ O projeto precisa conectar evidência científica a operação real sem exagerar
    - Propõe documentação de uso, métricas, limitações e contextos de modelos. Inspira relatórios de evidência e comunicação responsável.
 
 6. **Datasheets for Datasets** **[nuclear]**
-   - *ACM TIST 2021* — `METODOLOGIA`
+   - *Communications of the ACM 2021 / arXiv 2018* — `METODOLOGIA`
    - https://arxiv.org/abs/1803.09010
    - Modelo de documentação de origem, composição, uso e riscos de datasets. Essencial para ingestão futura de dados públicos.
 
