@@ -77,7 +77,7 @@ A proposta é intencionalmente cautelosa: o produto apoia mitigação e investig
 - pausar cliente conforme política;
 - registrar decisão e justificativa.
 
-A quarentena não deve ser automática sem validação operacional, porque falsos positivos podem excluir clientes legítimos.
+Em modo monitoramento, quarentena ou exclusão não deve ser aplicada sem revisão humana, porque falsos positivos podem excluir clientes legítimos. Qualquer enforcement mais restritivo em fase posterior exige validação operacional, governança, contestação e trilha de auditoria.
 
 ### 5.5 Audit & Evidence Store
 
@@ -108,7 +108,7 @@ A quarentena não deve ser automática sem validação operacional, porque falso
 3. **Política declarativa e auditável**, útil para operação enterprise.
 4. **Separação entre heterogeneidade e ataque**, com métricas por cliente.
 5. **Relatórios orientados a SOC** e não apenas métricas acadêmicas.
-6. **Privacidade por arquitetura mínima:** operação sobre metadados/atualizações no servidor, sem exigir fluxos brutos.
+6. **Minimização de dados por arquitetura:** operação sobre metadados/atualizações no servidor, sem exigir fluxos brutos; isso reduz exposição, mas não constitui garantia formal de privacidade.
 7. **Independência tecnológica:** blueprint não preso a um framework ou repositório específico.
 
 Esses são diferenciais pretendidos, não evidência comercial até validação.
@@ -173,7 +173,7 @@ Fora do MVP:
 ### Fase 2 — Piloto controlado
 
 - Integração com um ambiente federado de laboratório.
-- Operação em modo monitoramento, sem bloqueio automático.
+- Operação em modo monitoramento, sem exclusão aplicada sem revisão humana.
 - Medição de falsos positivos, utilidade e tempo de análise.
 - Entrevistas com operadores.
 
@@ -236,7 +236,7 @@ Um piloto só deve começar quando houver:
 2. dados sintéticos ou públicos/devidamente licenciados;
 3. baseline FedAvg e pelo menos duas defesas configuradas;
 4. métricas de utilidade limpa definidas pelo operador;
-5. modo monitoramento sem bloqueio automático inicial;
+5. modo monitoramento sem aplicação de exclusão sem revisão humana;
 6. critérios de parada para falsos positivos excessivos;
 7. trilha de auditoria e procedimento de revisão humana;
 8. aprovação formal do cliente/organização;
@@ -263,4 +263,4 @@ Um piloto só deve começar quando houver:
 
 ## 15. Relação com a pesquisa
 
-A pesquisa responde “o que funciona, sob quais condições e com qual custo?”. O produto responde “como operacionalizar controles de forma auditável e útil?”. A segunda pergunta não deve contaminar a primeira. A integração futura com qualquer plataforma — inclusive SecFedNet — será opcional, posterior à validação independente e motivada por compatibilidade técnica, não por dependência científica.
+A pesquisa responde “o que funciona, sob quais condições e com qual custo?”. O produto responde “como operacionalizar controles de forma auditável e útil?”. A segunda pergunta não deve contaminar a primeira. Integrações futuras com plataformas externas serão opcionais, posteriores à validação independente e motivadas por compatibilidade técnica, nunca por dependência científica.

@@ -68,7 +68,7 @@ paths:
       description: >-
         Executa validação estrutural, screening, scoring, decisão e agregação de
         acordo com a política. No modo monitoring, ações restritivas são
-        recomendações e não devem ser aplicadas automaticamente.
+        recomendações e não devem ser aplicadas sem revisão humana.
       requestBody:
         required: true
         content:
@@ -304,7 +304,8 @@ components:
           type: boolean
         z_threshold:
           type: number
-          exclusiveMinimum: 0
+          minimum: 0
+          exclusiveMinimum: true
         min_samples_per_client:
           type: integer
           minimum: 0
@@ -317,7 +318,8 @@ components:
           default: false
         history_half_life_rounds:
           type: number
-          exclusiveMinimum: 0
+          minimum: 0
+          exclusiveMinimum: true
           default: 5
         weights:
           type: object
@@ -388,7 +390,7 @@ components:
           type: string
         sample_count:
           type: integer
-          minimum: 0
+          minimum: 1
         local_epochs:
           type: integer
           minimum: 1

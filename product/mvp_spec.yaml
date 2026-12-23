@@ -131,7 +131,7 @@ modules:
   decision_engine:
     purpose: "Mapear scores e política para ações aceitar, clipar, revisar ou excluir."
     acceptance:
-      - "modo monitoramento nunca exclui automaticamente"
+      - "modo monitoramento nunca exclui sem revisão humana"
       - "quarentena exige aprovação humana por padrão"
   audit_store:
     purpose: "Persistir evidência completa da decisão."

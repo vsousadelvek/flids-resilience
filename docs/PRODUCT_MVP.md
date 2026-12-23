@@ -65,7 +65,7 @@ Um operador de FL-NIDS precisa decidir, em cada rodada, quais atualizações ace
 9. Resultado e evidências são persistidos.
 10. Relatório é exportado para operação.
 
-O modo inicial deve ser **monitoramento**, com exclusão automática desativada até calibração.
+O modo inicial deve ser **monitoramento**. Nesse modo, nenhuma exclusão é aplicada sem revisão humana, inclusive depois de calibração de threshold.
 
 ## 6. Critérios de aceite do MVP
 
@@ -134,7 +134,7 @@ O modo inicial deve ser **monitoramento**, com exclusão automática desativada 
 - SIEM/SOAR.
 - Armazenamento imutável de auditoria.
 - Sistemas NIDS externos.
-- SecFedNet somente como integração opcional futura, após validação/publicação independente e análise de compatibilidade. Não é dependência do MVP.
+- Plataformas externas de aprendizado federado somente como integrações opcionais futuras, após validação independente e análise de compatibilidade. Nenhuma é dependência do MVP.
 
 ## 10. Modelo de empacotamento inicial
 

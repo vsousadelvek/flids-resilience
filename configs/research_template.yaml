@@ -90,5 +90,5 @@ matrix:
   seeds: [42, 1337, 2027]
   notes:
     control_cells: "compromised_clients=0 deve ser executado sem mecanismo adversarial"
-    estimated_full_factorial: "4 particionamentos x 4 fracoes x 3 estrategias x 6 agregadores x 3 seeds, com deduplicação de células de controle"
+    estimated_full_factorial: "contagem ingênua de 864 execuções; 720 células primárias após deduplicar controles sem ataque"
     recommended_execution: "escalonar por seed, particionamento e agregador; preservar config_resolved.yaml em cada run"

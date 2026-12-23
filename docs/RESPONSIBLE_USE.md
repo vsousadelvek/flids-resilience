@@ -76,7 +76,7 @@ Ao publicar resultados:
 
 ## 8. Revisão humana
 
-Scores de anomalia são sinais de investigação, não prova de malícia. Exclusão de clientes, quarentena ou enforcement deve passar por revisão humana até que haja validação operacional robusta e governança apropriada.
+Scores de anomalia são sinais de investigação, não prova de malícia. Em modo monitoramento, exclusão de clientes, quarentena ou enforcement não deve ser aplicado sem revisão humana. Qualquer automação futura mais restritiva exige validação operacional robusta, governança apropriada, contestação e trilha de auditoria.
 
 ## 9. Incidentes e dúvidas
 

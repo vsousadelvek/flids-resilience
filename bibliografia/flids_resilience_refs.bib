@@ -1,0 +1,373 @@
+@misc{CommunicationEfficientLearningDeep2017,
+  title = {Communication-Efficient Learning of Deep Networks from Decentralized Data (FedAvg)},
+  howpublished = {AISTATS 2017},
+  year = {2017},
+  note = {FUNDAMENTO; Paper fundacional de FedAvg. É a baseline de agregação vulnerável e também a referência operacional mínima para qualquer comparação de robustez.},
+  url = {https://arxiv.org/abs/1602.05629}
+}
+
+@misc{AdvancesOpenProblemsFederated2021,
+  title = {Advances and Open Problems in Federated Learning},
+  howpublished = {Foundations and Trends in ML 2021},
+  year = {2021},
+  note = {FUNDAMENTO; Survey canônico sobre otimização, privacidade, segurança, heterogeneidade e sistemas. Serve como mapa de conceitos e limitações do paradigma federado.},
+  url = {https://arxiv.org/abs/1912.04977}
+}
+
+@misc{FederatedLearningChallengesMethods2020,
+  title = {Federated Learning: Challenges, Methods, and Future Directions},
+  howpublished = {IEEE Signal Processing Magazine 2020},
+  year = {2020},
+  note = {FUNDAMENTO; Síntese acessível dos desafios estatísticos e sistêmicos de FL. Útil para introdução do artigo e para justificar por que dados não centralizados não eliminam risco.},
+  url = {https://arxiv.org/abs/1908.07873}
+}
+
+@misc{FederatedOptimizationHeterogeneousNetwor2020,
+  title = {Federated Optimization in Heterogeneous Networks (FedProx)},
+  howpublished = {MLSys 2020},
+  year = {2020},
+  note = {FUNDAMENTO; Introduz correção proximal para heterogeneidade estatística e de sistemas. Ajuda a separar problema de convergência de problema adversarial.},
+  url = {https://arxiv.org/abs/1812.06127}
+}
+
+@misc{SCAFFOLDStochasticControlledAveraging2020,
+  title = {SCAFFOLD: Stochastic Controlled Averaging for Federated Learning},
+  howpublished = {ICML 2020},
+  year = {2020},
+  note = {FUNDAMENTO; Corrige client drift com variáveis de controle. Importante porque degradação sob não-IID pode ocorrer mesmo sem adversário.},
+  url = {https://arxiv.org/abs/1910.06378}
+}
+
+@misc{ConvergenceFedAvgNonIID2020,
+  title = {On the Convergence of FedAvg on Non-IID Data},
+  howpublished = {ICLR 2020},
+  year = {2020},
+  note = {FUNDAMENTO; Análise teórica de FedAvg sob heterogeneidade. Ajuda a interpretar por que partição Dirichlet altera utilidade e dispersão de atualizações.},
+  url = {https://arxiv.org/abs/1907.02189}
+}
+
+@misc{AdaptiveFederatedOptimization2021,
+  title = {Adaptive Federated Optimization},
+  howpublished = {ICLR 2021},
+  year = {2021},
+  note = {FUNDAMENTO; Introduz FedAdam/FedYogi/FedOpt. Não é defesa contra backdoor, mas é útil para distinguir robustez de otimização de robustez adversarial.},
+  url = {https://arxiv.org/abs/2003.00295}
+}
+
+@misc{FieldGuideFederatedOptimization2021,
+  title = {A Field Guide to Federated Optimization},
+  howpublished = {arXiv 2021},
+  year = {2021},
+  note = {METODOLOGIA; Guia empírico para desenho de experimentos federados. Fundamental para evitar comparações injustas de hiperparâmetros e interpretação incorreta de rodadas.},
+  url = {https://arxiv.org/abs/2107.06917}
+}
+
+@misc{BadNetsIdentifyingVulnerabilitiesMachine2019,
+  title = {BadNets: Identifying Vulnerabilities in the Machine Learning Model Supply Chain},
+  howpublished = {IEEE Access 2019},
+  year = {2019},
+  note = {BACKDOOR; Referência clássica de backdoor em redes neurais e cadeia de suprimento de modelos. Estabelece a intuição de comportamento correto em dados limpos e comportamento-alvo sob trigger.},
+  url = {https://arxiv.org/abs/1708.06733}
+}
+
+@misc{TrojaningAttackNeuralNetworks2018,
+  title = {Trojaning Attack on Neural Networks},
+  howpublished = {NDSS 2018},
+  year = {2018},
+  note = {BACKDOOR; Mostra ataques trojan/backdoor em redes neurais sem depender apenas de dados rotulados incorretamente. Útil para expandir o modelo de ameaça conceitual.},
+  url = {https://doi.org/10.14722/ndss.2018.23291}
+}
+
+@misc{BackdoorLearningSurvey2024,
+  title = {Backdoor Learning: A Survey},
+  howpublished = {IEEE TNNLS 2024 / arXiv 2020},
+  year = {2024},
+  note = {BACKDOOR; Survey abrangente de ataques e defesas de backdoor. Fornece taxonomia para posicionar trigger, target, persistência, furtividade e avaliação.},
+  url = {https://arxiv.org/abs/2007.08745}
+}
+
+@misc{HowBackdoorFederatedLearning2020,
+  title = {How To Backdoor Federated Learning},
+  howpublished = {AISTATS 2020},
+  year = {2020},
+  note = {BACKDOOR; Referência central de model replacement e constrain-and-scale em FL. É a principal base conceitual das estratégias controladas simplificadas deste benchmark.},
+  url = {https://arxiv.org/abs/1807.00459}
+}
+
+@misc{AnalyzingFederatedLearningAdversarial2019,
+  title = {Analyzing Federated Learning through an Adversarial Lens},
+  howpublished = {ICML 2019},
+  year = {2019},
+  note = {POISONING; Analisa envenenamento direcionado e não direcionado em FL. Ajuda a separar objetivo de degradar utilidade de objetivo de induzir comportamento específico.},
+  url = {https://arxiv.org/abs/1811.12470}
+}
+
+@misc{CanYouReallyBackdoor2019,
+  title = {Can You Really Backdoor Federated Learning?},
+  howpublished = {NeurIPS FL Workshop 2019},
+  year = {2019},
+  note = {BACKDOOR; Estuda backdoors em configuração federada realista e avalia clipping e ruído fraco como mitigação. Importante para não superestimar nem subestimar o risco.},
+  url = {https://arxiv.org/abs/1911.07963}
+}
+
+@misc{DBADistributedBackdoorAttacks2020,
+  title = {DBA: Distributed Backdoor Attacks against Federated Learning},
+  howpublished = {ICLR 2020},
+  year = {2020},
+  note = {BACKDOOR; Mostra que triggers podem ser distribuídos entre adversários, aumentando persistência e furtividade. Indica uma extensão futura importante do modelo de ameaça.},
+  url = {https://openreview.net/forum?id=rkgyS0VFvr}
+}
+
+@misc{AttackTailsYesYou2020,
+  title = {Attack of the Tails: Yes, You Really Can Backdoor Federated Learning},
+  howpublished = {NeurIPS 2020},
+  year = {2020},
+  note = {BACKDOOR; Explora exemplos de cauda/edge cases e demonstra que heterogeneidade pode favorecer backdoors difíceis de detectar. Essencial para conectar não-IID e segurança.},
+  url = {https://arxiv.org/abs/2007.05084}
+}
+
+@misc{DataPoisoningAttacksAgainst2020,
+  title = {Data Poisoning Attacks Against Federated Learning Systems},
+  howpublished = {ESORICS 2020},
+  year = {2020},
+  note = {POISONING; Avalia envenenamento de dados direcionado em FL e discute detecção de participantes maliciosos. Relevante para separar data poisoning de model poisoning.},
+  url = {https://arxiv.org/abs/2007.08432}
+}
+
+@misc{LocalModelPoisoningAttacks2020,
+  title = {Local Model Poisoning Attacks to Byzantine-Robust Federated Learning},
+  howpublished = {USENIX Security 2020},
+  year = {2020},
+  note = {POISONING; Mostra que agregadores considerados robustos podem ser quebrados por ataques otimizados. Evita tratar median, trimmed mean ou Krum como solução universal.},
+  url = {https://arxiv.org/abs/1911.11815}
+}
+
+@misc{LittleIsEnoughCircumventing2019,
+  title = {A Little Is Enough: Circumventing Defenses for Distributed Learning},
+  howpublished = {NeurIPS 2019},
+  year = {2019},
+  note = {POISONING; Demonstra que ataques pequenos e dentro da variância podem contornar defesas estatísticas. Fundamental para entender furtividade e limites de distância como proxy.},
+  url = {https://arxiv.org/abs/1902.06156}
+}
+
+@misc{ManipulatingByzantineOptimizingModel2021,
+  title = {Manipulating the Byzantine: Optimizing Model Poisoning Attacks and Defenses for Federated Learning},
+  howpublished = {NDSS 2021},
+  year = {2021},
+  note = {POISONING; Mostra ataques adaptados a agregadores e propõe DnC. Reforça a necessidade de avaliar defesa contra adversário adaptativo, não apenas ataque ingênuo.},
+  url = {https://www.ndss-symposium.org/ndss-paper/manipulating-the-byzantine-optimizing-model-poisoning-attacks-and-defenses-for-federated-learning/}
+}
+
+@misc{MachineLearningAdversariesByzantine2017,
+  title = {Machine Learning with Adversaries: Byzantine Tolerant Gradient Descent (Krum)},
+  howpublished = {NeurIPS 2017},
+  year = {2017},
+  note = {AGREGACAO; Introduz Krum como seleção baseada em distâncias. Referência obrigatória para entender pressupostos bizantinos e custo de escolher apenas uma atualização.},
+  url = {https://proceedings.neurips.cc/paper_files/paper/2017/hash/f4b9ec30ad9f68f89b29639786cb62ef-Abstract.html}
+}
+
+@misc{ByzantineRobustDistributedLearning2018,
+  title = {Byzantine-Robust Distributed Learning: Towards Optimal Statistical Rates},
+  howpublished = {ICML 2018},
+  year = {2018},
+  note = {AGREGACAO; Base de mediana coordenada a coordenada e trimmed mean em aprendizado distribuído robusto. Fundamental para implementar e interpretar essas defesas.},
+  url = {https://arxiv.org/abs/1803.01498}
+}
+
+@misc{HiddenVulnerabilityDistributedLearning2018,
+  title = {The Hidden Vulnerability of Distributed Learning in Byzantium (Bulyan)},
+  howpublished = {ICML 2018},
+  year = {2018},
+  note = {AGREGACAO; Mostra vulnerabilidades de agregadores aparentemente robustos e propõe Bulyan. Ensina que defesa bizantina precisa ser avaliada contra ataques fortes.},
+  url = {https://arxiv.org/abs/1802.07927}
+}
+
+@misc{FLTrustByzantineRobustFederated2021,
+  title = {FLTrust: Byzantine-robust Federated Learning via Trust Bootstrapping},
+  howpublished = {NDSS 2021},
+  year = {2021},
+  note = {AGREGACAO; Usa pequeno conjunto raiz no servidor para pontuar confiança. Importante para discutir quando o operador pode ou não manter dados de referência confiáveis.},
+  url = {https://arxiv.org/abs/2012.13995}
+}
+
+@misc{MitigatingSybilsFederatedLearning2018,
+  title = {Mitigating Sybils in Federated Learning Poisoning (FoolsGold)},
+  howpublished = {arXiv 2018},
+  year = {2018},
+  note = {AGREGACAO; Penaliza atualizações excessivamente semelhantes de sybils usando diversidade direcional. Relaciona scoring, collusion e heterogeneidade.},
+  url = {https://arxiv.org/abs/1808.04866}
+}
+
+@misc{FLAMETamingBackdoorsFederated2022,
+  title = {FLAME: Taming Backdoors in Federated Learning},
+  howpublished = {USENIX Security 2022},
+  year = {2022},
+  note = {AGREGACAO; Combina clipping, clustering e ruído calibrado para reduzir backdoors. Importante porque inclui avaliação em intrusão IoT e mostra trade-off com utilidade.},
+  url = {https://www.usenix.org/conference/usenixsecurity22/presentation/nguyen}
+}
+
+@misc{FLDetectorDefendingFederatedLearning2022,
+  title = {FLDetector: Defending Federated Learning Against Model Poisoning Attacks via Detecting Malicious Clients},
+  howpublished = {KDD 2022},
+  year = {2022},
+  note = {DETECCAO; Detecta clientes por inconsistência temporal de atualizações. Inspira trust scoring longitudinal, embora exija validação em ambientes não-IID.},
+  url = {https://arxiv.org/abs/2207.09209}
+}
+
+@misc{LimitationsFederatedLearningSybil2020,
+  title = {The Limitations of Federated Learning in Sybil Settings},
+  howpublished = {RAID 2020},
+  year = {2020},
+  note = {DETECCAO; Discute limitações de defesas quando adversários criam múltiplas identidades. Importante para modelo de ameaça realista em ambientes cross-device.},
+  url = {https://www.usenix.org/conference/raid2020/presentation/fung}
+}
+
+@misc{PracticalSecureAggregationPrivacy2017,
+  title = {Practical Secure Aggregation for Privacy-Preserving Machine Learning},
+  howpublished = {ACM CCS 2017},
+  year = {2017},
+  note = {PRIVACIDADE; Agregação segura protege atualizações individuais, mas também pode reduzir visibilidade para detecção servidor-side. Essencial para discutir tensão privacidade–segurança.},
+  url = {https://eprint.iacr.org/2017/281}
+}
+
+@misc{DifferentiallyPrivateFederatedLearning2017,
+  title = {Differentially Private Federated Learning: A Client Level Perspective},
+  howpublished = {NeurIPS Workshop 2017},
+  year = {2017},
+  note = {PRIVACIDADE; Conecta clipping e ruído à privacidade em nível de cliente. Importante porque clipping pode ser controle de segurança e mecanismo de privacidade, com finalidades diferentes.},
+  url = {https://arxiv.org/abs/1712.07557}
+}
+
+@misc{DeepLearningDifferentialPrivacy2016,
+  title = {Deep Learning with Differential Privacy},
+  howpublished = {ACM CCS 2016},
+  year = {2016},
+  note = {PRIVACIDADE; Base de DP-SGD. Ajuda a distinguir clipping como controle de magnitude de uma garantia formal de privacidade, que exige contabilidade de ruído e orçamento.},
+  url = {https://arxiv.org/abs/1607.00133}
+}
+
+@misc{OutsideClosedWorldUsing2010,
+  title = {Outside the Closed World: On Using Machine Learning for Network Intrusion Detection},
+  howpublished = {IEEE S\&P 2010},
+  year = {2010},
+  note = {IDS; Crítica clássica ao uso acrítico de ML em NIDS. Fundamental para evitar claims de detecção que não se sustentam fora de benchmark fechado.},
+  url = {https://doi.org/10.1109/SP.2010.25}
+}
+
+@misc{DosDonTsMachine2022,
+  title = {Dos and Don'ts of Machine Learning in Computer Security},
+  howpublished = {USENIX Security 2022},
+  year = {2022},
+  note = {METODOLOGIA; Guia metodológico moderno para evitar vazamento, amostragem incorreta, métricas enganosas e validade externa fraca em segurança.},
+  url = {https://www.usenix.org/conference/usenixsecurity22/presentation/arp}
+}
+
+@misc{SurveyNetworkBasedIntrusion2019,
+  title = {A Survey of Network-based Intrusion Detection Data Sets},
+  howpublished = {Computers \& Security 2019},
+  year = {2019},
+  note = {IDS; Taxonomia e crítica de datasets de intrusão. Ajuda a escolher dados futuros e documentar limitações de representatividade.},
+  url = {https://doi.org/10.1016/j.cose.2018.12.010}
+}
+
+@misc{TowardGeneratingNewIntrusion2018,
+  title = {Toward Generating a New Intrusion Detection Dataset and Intrusion Traffic Characterization (CICIDS2017)},
+  howpublished = {ICISSP 2018},
+  year = {2018},
+  note = {IDS; Paper original do CICIDS2017. Deve ser lido junto das auditorias críticas, não como garantia de qualidade.},
+  url = {https://doi.org/10.5220/0006639801080116}
+}
+
+@misc{TroubleshootingIntrusionDetectionDataset2021,
+  title = {Troubleshooting an Intrusion Detection Dataset: the CICIDS2017 Case Study},
+  howpublished = {IEEE S\&P Workshops 2021},
+  year = {2021},
+  note = {IDS; Auditoria detalhada que mostra falhas de construção, extração e rotulagem do CICIDS2017. Imprescindível antes de usar esse dataset.},
+  url = {https://doi.org/10.1109/SPW53761.2021.00009}
+}
+
+@misc{UNSWNB15ComprehensiveData2015,
+  title = {UNSW-NB15: A Comprehensive Data Set for Network Intrusion Detection Systems},
+  howpublished = {MilCIS 2015},
+  year = {2015},
+  note = {IDS; Paper do dataset UNSW-NB15. Útil como candidato público futuro, desde que particionamento temporal/federado seja documentado.},
+  url = {https://doi.org/10.1109/MilCIS.2015.7348942}
+}
+
+@misc{TestingIntrusionDetectionSystems2000,
+  title = {Testing Intrusion Detection Systems: A Critique of the 1998 and 1999 DARPA Evaluations},
+  howpublished = {ACM TISSEC 2000},
+  year = {2000},
+  note = {IDS; Crítica histórica à avaliação de IDS, DOI ACM 10.1145/382912.382923. Mostra que problemas de benchmark em segurança são antigos e continuam relevantes.},
+  url = {https://www.icir.org/vern/cs261n/papers/TISSEC-mchugh-critique.pdf}
+}
+
+@misc{FederatedLearningIntrusionDetection2022,
+  title = {Federated Learning for Intrusion Detection System: Concepts, Challenges and Future Directions},
+  howpublished = {Computer Communications 2022},
+  year = {2022},
+  note = {IDS; Survey específico de FL para IDS. Posiciona lacunas de avaliação, heterogeneidade, privacidade e robustez.},
+  url = {https://arxiv.org/abs/2106.09527}
+}
+
+@misc{IntrusionDetectionBasedFederated2023,
+  title = {Intrusion Detection based on Federated Learning: a systematic review},
+  howpublished = {arXiv 2023},
+  year = {2023},
+  note = {IDS; Revisão sistemática de IDS federados, com taxonomia de modelos, datasets, agregadores e bibliotecas. Útil para mapear trabalhos relacionados.},
+  url = {https://arxiv.org/abs/2308.09522}
+}
+
+@misc{PrecisionRecallPlotIs2015,
+  title = {The Precision-Recall Plot Is More Informative than the ROC Plot when Evaluating Binary Classifiers on Imbalanced Datasets},
+  howpublished = {PLOS ONE 2015},
+  year = {2015},
+  note = {METODOLOGIA; Justifica uso de precision, recall e curvas PR em classes raras. Relevante para ataques minoritários e falsos positivos operacionais.},
+  url = {https://doi.org/10.1371/journal.pone.0118432}
+}
+
+@misc{NISTAdversarialMachineLearning2023,
+  title = {NIST Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations},
+  howpublished = {NIST AI 100-2e2023},
+  year = {2023},
+  note = {PRODUTO; Taxonomia oficial de ataques e mitigações em ML. Útil para padronizar nomes como poisoning, evasion e backdoor no artigo e no produto.},
+  url = {https://csrc.nist.gov/pubs/ai/100/2/e2023/final}
+}
+
+@misc{NISTAIRiskManagement2023,
+  title = {NIST AI Risk Management Framework 1.0},
+  howpublished = {NIST 2023},
+  year = {2023},
+  note = {PRODUTO; Estrutura govern, map, measure e manage. Apoia tradução de riscos técnicos para processos organizacionais e pilotos controlados.},
+  url = {https://www.nist.gov/itl/ai-risk-management-framework}
+}
+
+@misc{MITREATLASnd,
+  title = {MITRE ATLAS},
+  howpublished = {MITRE},
+  note = {PRODUTO; Base de táticas e técnicas contra sistemas de aprendizado de máquina. Ajuda SOC e threat intelligence a comunicar cenários adversariais sem inventar terminologia.},
+  url = {https://atlas.mitre.org/}
+}
+
+@misc{OWASPMachineLearningSecuritynd,
+  title = {OWASP Machine Learning Security Top Ten},
+  howpublished = {OWASP},
+  note = {PRODUTO; Lista prática de riscos de ML. Útil para revisar se o blueprint cobre casos operacionais sem transformar o repositório em manual ofensivo.},
+  url = {https://owasp.org/www-project-machine-learning-security-top-ten/}
+}
+
+@misc{ModelCardsModelReporting2019,
+  title = {Model Cards for Model Reporting},
+  howpublished = {FAccT 2019},
+  year = {2019},
+  note = {PRODUTO; Propõe documentação de uso, métricas, limitações e contextos de modelos. Inspira relatórios de evidência e comunicação responsável.},
+  url = {https://arxiv.org/abs/1810.03993}
+}
+
+@misc{DatasheetsDatasets2021,
+  title = {Datasheets for Datasets},
+  howpublished = {ACM TIST 2021},
+  year = {2021},
+  note = {METODOLOGIA; Modelo de documentação de origem, composição, uso e riscos de datasets. Essencial para ingestão futura de dados públicos.},
+  url = {https://arxiv.org/abs/1803.09010}
+}
