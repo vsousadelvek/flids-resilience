@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 import numpy as np
 
@@ -22,13 +22,22 @@ def classification_metrics(
     y_pred = np.asarray(y_pred, dtype=np.int64)
     if len(y_true) != len(y_pred):
         raise ValueError("y_true and y_pred lengths differ")
+    if int(num_classes) < 1:
+        raise ValueError("num_classes must be positive")
+    num_classes = int(num_classes)
     if class_names is None:
         class_names = [str(index) for index in range(num_classes)]
+    if len(class_names) != num_classes:
+        raise ValueError("class_names length must match num_classes")
+    if len(y_true) and (
+        np.any(y_true < 0) or np.any(y_true >= num_classes)
+        or np.any(y_pred < 0) or np.any(y_pred >= num_classes)
+    ):
+        raise ValueError("labels outside declared class range")
 
     confusion = np.zeros((num_classes, num_classes), dtype=np.int64)
     for truth, prediction in zip(y_true, y_pred):
-        if 0 <= truth < num_classes and 0 <= prediction < num_classes:
-            confusion[truth, prediction] += 1
+        confusion[truth, prediction] += 1
 
     per_class: dict[str, dict[str, float | int]] = {}
     precisions: list[float] = []
@@ -54,8 +63,8 @@ def classification_metrics(
         f1s.append(f1)
         supports.append(support)
 
-    total = max(int(np.sum(supports)), 1)
-    weights = np.asarray(supports, dtype=np.float64) / total
+    total = int(np.sum(supports))
+    weights = np.asarray(supports, dtype=np.float64) / max(total, 1)
     accuracy = _safe_divide(float(np.trace(confusion)), float(total))
     return {
         "accuracy": accuracy,
@@ -79,6 +88,10 @@ def backdoor_success_rate(
     """Compute the fraction of non-target rows predicted as the target."""
     y_true = np.asarray(y_true, dtype=np.int64)
     y_triggered_pred = np.asarray(y_triggered_pred, dtype=np.int64)
+    if len(y_true) != len(y_triggered_pred):
+        raise ValueError("y_true and y_triggered_pred lengths differ")
+    if int(target_class) < 0:
+        raise ValueError("target_class must be non-negative")
     eligible = y_true != int(target_class)
     denominator = int(np.sum(eligible))
     if denominator == 0:
@@ -121,8 +134,16 @@ def stealth_metrics(
     compromised_positions: Sequence[int],
 ) -> dict[str, float | dict[int, dict[str, float]]]:
     """Measure how far compromised updates are from a benign reference center."""
+    if len(updates) == 0:
+        raise ValueError("at least one update is required")
     matrix = np.stack([np.asarray(update, dtype=np.float32).reshape(-1) for update in updates])
+    if not np.isfinite(matrix).all():
+        raise ValueError("updates must contain only finite values")
     compromised = sorted(int(x) for x in compromised_positions)
+    if len(set(compromised)) != len(compromised):
+        raise ValueError("compromised positions must be unique")
+    if any(position < 0 or position >= matrix.shape[0] for position in compromised):
+        raise ValueError("compromised position outside update range")
     benign_positions = [idx for idx in range(matrix.shape[0]) if idx not in compromised]
     reference_rows = matrix[benign_positions] if benign_positions else matrix
     reference = np.median(reference_rows, axis=0)
@@ -134,6 +155,7 @@ def stealth_metrics(
         l2_distance = float(np.linalg.norm(difference))
         denominator = max(np.linalg.norm(matrix[position]) * reference_norm, 1e-12)
         cosine_similarity = float(np.dot(matrix[position], reference) / denominator)
+        cosine_similarity = float(np.clip(cosine_similarity, -1.0, 1.0))
         per_position[position] = {
             "l2_distance": l2_distance,
             "normalized_l2_distance": l2_distance / max(reference_norm, 1e-12),

@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from flids_resilience.attacks import (
     TriggerSpec,
@@ -6,7 +7,13 @@ from flids_resilience.attacks import (
     apply_update_attack,
     poison_training_copy,
 )
-from flids_resilience.metrics import backdoor_success_rate, classification_metrics, detection_binary_metrics
+from flids_resilience.detection import screen_updates
+from flids_resilience.metrics import (
+    backdoor_success_rate,
+    classification_metrics,
+    detection_binary_metrics,
+    stealth_metrics,
+)
 
 
 def test_trigger_modifies_only_requested_features_and_rows():
@@ -51,6 +58,13 @@ def test_classification_and_backdoor_metrics():
     metrics = classification_metrics(y_true, y_pred, 3, ["a", "b", "c"])
     assert 0.0 <= metrics["macro_f1"] <= 1.0
     assert set(metrics["per_class"]) == {"a", "b", "c"}
+    assert metrics["support"] == len(y_true)
+    empty = classification_metrics(np.array([], dtype=np.int64), np.array([], dtype=np.int64), 3)
+    assert empty["support"] == 0
+    with pytest.raises(ValueError, match="outside declared class range"):
+        classification_metrics(np.array([3]), np.array([0]), 3)
+    with pytest.raises(ValueError, match="class_names length"):
+        classification_metrics(np.array([0]), np.array([0]), 2, ["only-one"])
 
     bsr = backdoor_success_rate(
         np.array([0, 1, 2, 3]),
@@ -68,3 +82,32 @@ def test_detection_binary_metrics():
     assert stats["fp"] == 1
     assert stats["recall"] == 1.0
     assert stats["precision"] == 0.5
+
+
+def test_stealth_metrics_are_bounded_for_compromised_positions():
+    updates = [
+        np.array([1.0, 0.0]),
+        np.array([0.9, 0.1]),
+        np.array([-2.0, 0.0]),
+    ]
+    metrics = stealth_metrics(updates, [2])
+    entry = metrics["per_compromised_position"][2]
+    assert -1.0 <= entry["cosine_similarity"] <= 1.0
+    assert 0.0 <= entry["cosine_distance"] <= 2.0
+    assert entry["normalized_l2_distance"] >= 0.0
+
+
+def test_screen_updates_rejects_empty_nonfinite_and_invalid_threshold():
+    with pytest.raises(ValueError, match="at least one update"):
+        screen_updates([], z_threshold=2.5)
+    with pytest.raises(ValueError, match="finite values"):
+        screen_updates([np.array([float("nan")])], z_threshold=2.5)
+    with pytest.raises(ValueError, match="z_threshold"):
+        screen_updates([np.array([1.0])], z_threshold=0.0)
+
+
+def test_stealth_metrics_reject_invalid_positions():
+    with pytest.raises(ValueError, match="outside update range"):
+        stealth_metrics([np.array([1.0])], [1])
+    with pytest.raises(ValueError, match="unique"):
+        stealth_metrics([np.array([1.0]), np.array([1.1])], [0, 0])

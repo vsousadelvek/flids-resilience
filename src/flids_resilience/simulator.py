@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import copy
-from typing import Any, Mapping, Sequence
+import json
+import platform
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 import torch
 
+from ._version import __version__
 from .aggregators import aggregate_updates
 from .attacks import (
     TriggerSpec,
@@ -19,7 +24,6 @@ from .attacks import (
 )
 from .config import validate_config
 from .data import (
-    CLASS_NAMES,
     SyntheticDataset,
     class_distribution,
     load_dataset,
@@ -45,24 +49,58 @@ from .model import (
     train_local_model,
     unflatten_state,
 )
-from .partition import partition_class_counts, partition_indices, validate_partitions
+from .partition import (
+    aligned_test_partition,
+    partition_class_counts,
+    partition_indices,
+    validate_partitions,
+)
 from .reporting import create_run_directory, write_experiment_outputs
-from .utils import json_safe, set_global_seed
+from .utils import json_safe, set_global_seed, write_json
 
 
-def _prepare_dataset(config: Mapping[str, Any], seed: int) -> tuple[SyntheticDataset, dict[str, Any] | None]:
+def _prepare_dataset(
+    config: Mapping[str, Any],
+    seed: int,
+) -> tuple[SyntheticDataset, dict[str, Any] | None, dict[str, Any]]:
     data_cfg = config["data"]
     if data_cfg.get("dataset_path"):
-        dataset = load_dataset(data_cfg["dataset_path"])
+        dataset_path = Path(str(data_cfg["dataset_path"]))
+        dataset = load_dataset(dataset_path)
+        source_info: dict[str, Any] = {
+            "type": "saved_dataset",
+            "dataset_path": str(data_cfg["dataset_path"]),
+        }
+        metadata_path = dataset_path / "metadata.json"
+        try:
+            with metadata_path.open("r", encoding="utf-8") as handle:
+                saved_metadata = json.load(handle)
+        except (OSError, json.JSONDecodeError):
+            saved_metadata = {}
+        if saved_metadata:
+            source_info["format"] = saved_metadata.get("format")
+            source_info["generation"] = saved_metadata.get("generation", {})
     else:
+        generation = {
+            "generator": "make_synthetic_dataset",
+            "configured_experiment_seed": int(seed),
+            "effective_generation_seed": int(seed + 101),
+            "n_samples": int(data_cfg["n_samples"]),
+            "test_fraction": float(data_cfg["test_fraction"]),
+            "class_proportions": [float(x) for x in data_cfg["class_proportions"]],
+        }
         dataset = make_synthetic_dataset(
             n_samples=int(data_cfg["n_samples"]),
             test_fraction=float(data_cfg["test_fraction"]),
             seed=seed + 101,
             class_proportions=data_cfg["class_proportions"],
         )
+        source_info = {
+            "type": "synthetic_inmemory",
+            "generation": generation,
+        }
     if not data_cfg.get("normalize", True):
-        return dataset, None
+        return dataset, None, source_info
     X_train, X_test, stats = normalize_train_test(dataset.X_train, dataset.X_test)
     normalized = SyntheticDataset(
         X_train=X_train,
@@ -72,7 +110,7 @@ def _prepare_dataset(config: Mapping[str, Any], seed: int) -> tuple[SyntheticDat
         feature_names=dataset.feature_names,
         class_names=dataset.class_names,
     )
-    return normalized, stats
+    return normalized, stats, source_info
 
 
 def _evaluation_indices(
@@ -91,13 +129,14 @@ def _evaluate_model(
     y_test: np.ndarray,
     trigger: TriggerSpec,
     evaluation_indices: np.ndarray,
+    class_names: Sequence[str],
 ) -> dict[str, Any]:
     predictions = predict_array(model, X_test)
     clean = classification_metrics(
         y_test,
         predictions,
-        num_classes=len(CLASS_NAMES),
-        class_names=CLASS_NAMES,
+        num_classes=len(class_names),
+        class_names=class_names,
     )
     X_eval = X_test[evaluation_indices]
     y_eval = y_test[evaluation_indices]
@@ -191,7 +230,14 @@ def _simulate_one(
         seed=seed + 13,
     )
     set_state(model, initial_state)
-    initial_evaluation = _evaluate_model(model, dataset.X_test, dataset.y_test, trigger, evaluation_indices)
+    initial_evaluation = _evaluate_model(
+        model,
+        dataset.X_test,
+        dataset.y_test,
+        trigger,
+        evaluation_indices,
+        dataset.class_names,
+    )
     parameter_total = parameter_count(model)
     participation_rng = np.random.default_rng(seed + 401)
     compromised_set = set(compromised_client_ids) if attack_active else set()
@@ -255,7 +301,7 @@ def _simulate_one(
                 {
                     "position": position,
                     "client_id": client_id,
-                    "sample_count": int(len(local_indices)),
+                    "sample_count": len(local_indices),
                     "client_weight": float(client_weight),
                     "is_compromised": bool(is_compromised),
                     "poisoned_count": poisoned_count,
@@ -344,6 +390,10 @@ def _simulate_one(
             num_byzantine=int(aggregation_cfg["num_byzantine"]),
             multi_krum_count=aggregation_cfg.get("multi_krum_count"),
         )
+        if "selected_indices" in aggregation_info:
+            aggregation_info["selected_client_ids"] = [
+                int(participants[int(position)]) for position in aggregation_info["selected_indices"]
+            ]
         new_global_vector = global_vector + aggregated_vector.astype(np.float32)
         set_state(model, unflatten_state(global_state, new_global_vector))
         evaluation = _evaluate_model(
@@ -352,6 +402,7 @@ def _simulate_one(
             dataset.y_test,
             trigger,
             evaluation_indices,
+            dataset.class_names,
         )
         clean = evaluation["clean"]
         backdoor = evaluation["backdoor"]
@@ -382,7 +433,14 @@ def _simulate_one(
             )
         )
 
-    final_evaluation = _evaluate_model(model, dataset.X_test, dataset.y_test, trigger, evaluation_indices)
+    final_evaluation = _evaluate_model(
+        model,
+        dataset.X_test,
+        dataset.y_test,
+        trigger,
+        evaluation_indices,
+        dataset.class_names,
+    )
     client_metrics: dict[int, dict[str, Any]] = {}
     for client_id in range(num_clients):
         test_indices = test_partitions[client_id]
@@ -424,6 +482,20 @@ def _simulate_one(
     }
 
 
+def _environment_metadata() -> dict[str, Any]:
+    """Capture portable environment facts without absolute local paths."""
+    return {
+        "package_version": __version__,
+        "python_version": platform.python_version(),
+        "python_implementation": platform.python_implementation(),
+        "platform": platform.platform(),
+        "numpy_version": np.__version__,
+        "torch_version": torch.__version__,
+        "torch_threads": int(torch.get_num_threads()),
+        "cuda_available": bool(torch.cuda.is_available()),
+    }
+
+
 def run_federated_experiment(
     config: Mapping[str, Any],
     output_dir: str | None = None,
@@ -436,7 +508,7 @@ def run_federated_experiment(
     set_global_seed(seed)
     torch.set_num_threads(max(1, int(config.get("system", {}).get("torch_threads", 1))))
 
-    dataset, normalization_stats = _prepare_dataset(config, seed)
+    dataset, normalization_stats, dataset_source = _prepare_dataset(config, seed)
     num_clients = int(config["federation"]["num_clients"])
     train_partitions = partition_indices(
         dataset.y_train,
@@ -446,12 +518,12 @@ def run_federated_experiment(
         dirichlet_alpha=float(config["federation"]["dirichlet_alpha"]),
         min_size=5,
     )
-    test_partitions = partition_indices(
+    test_partitions = aligned_test_partition(
+        dataset.y_train,
         dataset.y_test,
-        num_clients=num_clients,
-        method=str(config["federation"]["partition"]),
+        train_partitions,
+        num_classes=len(dataset.class_names),
         seed=seed + 313,
-        dirichlet_alpha=float(config["federation"]["dirichlet_alpha"]),
         min_size=1,
     )
     validate_partitions(train_partitions, len(dataset.y_train))
@@ -549,14 +621,17 @@ def run_federated_experiment(
         }
 
     dataset_profile = {
+        "source": dataset_source,
         "feature_names": list(dataset.feature_names),
         "class_names": list(dataset.class_names),
-        "train_samples": int(len(dataset.y_train)),
-        "test_samples": int(len(dataset.y_test)),
+        "train_samples": len(dataset.y_train),
+        "test_samples": len(dataset.y_test),
         "train_class_counts": class_distribution(dataset.y_train, len(dataset.class_names)),
         "test_class_counts": class_distribution(dataset.y_test, len(dataset.class_names)),
         "train_partition_class_counts": train_class_counts,
         "test_partition_class_counts": test_class_counts,
+        "train_partition_method": str(config["federation"]["partition"]),
+        "test_partition_method": "train_label_aligned_largest_remainder",
         "normalized": bool(config["data"].get("normalize", True)),
         "normalization": normalization_stats,
     }
@@ -570,11 +645,12 @@ def run_federated_experiment(
         "experiment_name": str(config["experiment"]["name"]),
         "schema": "flids-resilience-summary-v1",
         "config_snapshot": json_safe(config),
+        "environment": _environment_metadata(),
         "dataset": json_safe(dataset_profile),
         "attack": attack_result,
         "baseline": baseline_result,
         "cad": cad,
-        "responsible_use_scope": "local synthetic simulation only",
+        "responsible_use_scope": "local controlled simulation only; no external network interaction",
     }
     summary = json_safe(summary)
 
@@ -582,6 +658,6 @@ def run_federated_experiment(
         run_dir = create_run_directory(root, str(config["experiment"]["name"]))
         paths = write_experiment_outputs(run_dir, config, summary)
         summary["output_paths"] = json_safe(paths)
-        # Rewrite the summary so the canonical file contains its own paths.
-        write_experiment_outputs(run_dir, config, summary)
+        # Rewrite only the summary so the canonical file contains its own paths.
+        write_json(summary, run_dir / "summary.json")
     return summary

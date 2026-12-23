@@ -56,6 +56,7 @@ O adversário controla uma fração de clientes federados. No benchmark inicial:
 - 0/5, 1/5, 2/5 ou 3/5 clientes comprometidos;
 - conhecimento do estado global recebido na rodada;
 - capacidade de alterar uma fração dos exemplos locais usados no treinamento simulado;
+- no starter code, reamostragem determinística desses exemplos a cada rodada/cliente, representando envenenamento repetido e não um subconjunto fixo persistido;
 - capacidade de transformar o vetor de atualização antes de submetê-lo ao agregador;
 - nenhuma capacidade de alterar o servidor, os demais clientes ou o conjunto de teste.
 
@@ -130,6 +131,7 @@ Extensões devem declarar explicitamente cada nova capacidade.
 - Não há adversário adaptativo ao detector.
 - Não há modelagem de dropout ou clientes assíncronos.
 - O detector baseline não foi validado operacionalmente.
+- O screening atual é observacional e não altera a agregação; não há política implementada de aceitação, revisão, quarentena ou exclusão.
 
 ## 12. Critérios para reivindicações
 

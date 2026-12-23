@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from flids_resilience.aggregators import (
     aggregate_updates,
@@ -60,3 +61,26 @@ def test_aggregate_dispatch_supports_multi_krum():
     )
     assert result.shape == (4,)
     assert len(info["selected_indices"]) == 2
+
+
+def test_krum_rejects_impossible_neighborhood():
+    updates = [np.ones(3), np.ones(3) * 1.1, np.ones(3) * 0.9]
+    with pytest.raises(ValueError, match="no usable Krum neighbor"):
+        krum(updates, num_byzantine=1)
+
+
+def test_aggregators_reject_nonfinite_updates_and_weights():
+    with pytest.raises(ValueError, match="finite values"):
+        weighted_fedavg([np.array([1.0]), np.array([float("nan")])], [0.5, 0.5])
+    with pytest.raises(ValueError, match="finite values"):
+        weighted_fedavg([np.array([1.0]), np.array([2.0])], [0.5, float("inf")])
+
+
+def test_robust_aggregators_validate_direct_hyperparameters():
+    updates = [np.ones(2), np.ones(2) * 1.1, np.ones(2) * 0.9]
+    with pytest.raises(ValueError, match="clip_norm"):
+        clipped_fedavg(updates, [1, 1, 1], clip_norm=0.0)
+    with pytest.raises(ValueError, match="trim_fraction"):
+        trimmed_mean(updates, trim_fraction=-0.1)
+    with pytest.raises(ValueError, match="non-negative"):
+        krum(updates, num_byzantine=-1)

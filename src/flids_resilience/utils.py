@@ -7,9 +7,10 @@ import csv
 import json
 import random
 import re
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 import numpy as np
 import yaml
@@ -45,7 +46,10 @@ def deep_merge(base: Mapping[str, Any], override: Mapping[str, Any]) -> dict[str
 def load_yaml_file(path: str | Path) -> dict[str, Any]:
     path = Path(path)
     with path.open("r", encoding="utf-8") as handle:
-        data = yaml.safe_load(handle)
+        try:
+            data = yaml.safe_load(handle)
+        except yaml.YAMLError as exc:
+            raise ValueError(f"invalid YAML in {path}: {exc}") from exc
     if data is None:
         return {}
     if not isinstance(data, dict):
@@ -98,7 +102,7 @@ def write_json(data: Any, path: str | Path) -> None:
     path = Path(path)
     ensure_directory(path.parent)
     with path.open("w", encoding="utf-8", newline="\n") as handle:
-        json.dump(json_safe(data), handle, indent=2, ensure_ascii=False)
+        json.dump(json_safe(data), handle, indent=2, ensure_ascii=False, allow_nan=False)
         handle.write("\n")
 
 
@@ -111,7 +115,9 @@ def append_jsonl(record: Mapping[str, Any], path: str | Path) -> None:
     path = Path(path)
     ensure_directory(path.parent)
     with path.open("a", encoding="utf-8", newline="\n") as handle:
-        handle.write(json.dumps(json_safe(record), ensure_ascii=False, separators=(",", ":")))
+        handle.write(
+            json.dumps(json_safe(record), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        )
         handle.write("\n")
 
 
@@ -139,7 +145,7 @@ def write_csv(rows: list[Mapping[str, Any]], path: str | Path) -> None:
                 seen.add(key)
                 keys.append(key)
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=keys, extrasaction="ignore")
+        writer = csv.DictWriter(handle, fieldnames=keys, extrasaction="ignore", lineterminator="\n")
         writer.writeheader()
         for row in rows:
             writer.writerow({key: json_safe(row.get(key, "")) for key in keys})

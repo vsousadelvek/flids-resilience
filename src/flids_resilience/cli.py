@@ -5,8 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from pathlib import Path
-from typing import Sequence
+from collections.abc import Sequence
 
 from .config import load_config, overrides_from_pairs
 from .data import make_synthetic_dataset, save_dataset
@@ -60,22 +59,42 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _print_json(data: object) -> None:
-    print(json.dumps(json_safe(data), indent=2, ensure_ascii=False))
+    print(json.dumps(json_safe(data), indent=2, ensure_ascii=False, allow_nan=False))
 
 
 def prepare_data_command(args: argparse.Namespace) -> int:
+    if int(args.samples) < 100:
+        raise ValueError("--samples must be at least 100")
+    if not 0.05 < float(args.test_fraction) < 0.9:
+        raise ValueError("--test-fraction must be in the interval (0.05, 0.9)")
+    if int(args.seed) < 0 or int(args.seed) >= 2**32:
+        raise ValueError("--seed must be in [0, 2**32)")
     dataset = make_synthetic_dataset(
         n_samples=args.samples,
         test_fraction=args.test_fraction,
         seed=args.seed,
     )
-    paths = save_dataset(dataset, args.output)
+    paths = save_dataset(
+        dataset,
+        args.output,
+        generation={
+            "generator": "make_synthetic_dataset",
+            "n_samples": int(args.samples),
+            "seed": int(args.seed),
+            "test_fraction": float(args.test_fraction),
+        },
+    )
     _print_json(
         {
             "arrays": paths["arrays"],
             "metadata": paths["metadata"],
             "train_samples": len(dataset.y_train),
             "test_samples": len(dataset.y_test),
+            "generation": {
+                "n_samples": int(args.samples),
+                "seed": int(args.seed),
+                "test_fraction": float(args.test_fraction),
+            },
         }
     )
     return 0
@@ -124,14 +143,18 @@ def demo_scenarios_command(args: argparse.Namespace) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.command == "prepare-data":
-        return prepare_data_command(args)
-    if args.command == "run-experiment":
-        return run_experiment_command(args)
-    if args.command == "aggregate-results":
-        return aggregate_results_command(args)
-    if args.command == "demo-scenarios":
-        return demo_scenarios_command(args)
+    try:
+        if args.command == "prepare-data":
+            return prepare_data_command(args)
+        if args.command == "run-experiment":
+            return run_experiment_command(args)
+        if args.command == "aggregate-results":
+            return aggregate_results_command(args)
+        if args.command == "demo-scenarios":
+            return demo_scenarios_command(args)
+    except (ValueError, OSError) as exc:
+        print(f"flids-resilience: error: {exc}", file=sys.stderr)
+        return 2
     parser.error(f"unsupported command: {args.command}")
     return 2
 

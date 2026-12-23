@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from .utils import (
     ensure_directory,
-    json_safe,
     read_json,
     slugify,
     utc_timestamp,
@@ -76,7 +76,7 @@ def write_experiment_outputs(
     config: Mapping[str, Any],
     summary: Mapping[str, Any],
 ) -> dict[str, str]:
-    """Write canonical JSON, JSONL-compatible sources, CSV tables, and config."""
+    """Write canonical JSON files, CSV tables, and resolved config."""
     run_dir = ensure_directory(run_dir)
     write_yaml_file(config, run_dir / "config_resolved.yaml")
     write_json(summary, run_dir / "summary.json")
@@ -96,12 +96,19 @@ def write_experiment_outputs(
 
     write_csv(client_metrics_rows(summary), run_dir / "client_metrics.csv")
     write_json(summary.get("dataset", {}), run_dir / "dataset_profile.json")
-    return {
+    paths = {
         "run_dir": str(run_dir),
+        "config_resolved": str(run_dir / "config_resolved.yaml"),
         "summary": str(run_dir / "summary.json"),
+        "round_metrics_json": str(run_dir / "round_metrics.json"),
         "round_metrics_csv": str(run_dir / "round_metrics.csv"),
         "client_metrics_csv": str(run_dir / "client_metrics.csv"),
+        "dataset_profile": str(run_dir / "dataset_profile.json"),
     }
+    if baseline:
+        paths["baseline_round_metrics_json"] = str(run_dir / "baseline_round_metrics.json")
+        paths["baseline_round_metrics_csv"] = str(run_dir / "baseline_round_metrics.csv")
+    return paths
 
 
 def _summary_row(path: Path, data: Mapping[str, Any]) -> dict[str, Any]:
@@ -113,6 +120,7 @@ def _summary_row(path: Path, data: Mapping[str, Any]) -> dict[str, Any]:
     detection = attack.get("detection_overall", {})
     stealth = attack.get("stealth_overall", {})
     communication = attack.get("communication", {})
+    fairness = attack.get("fairness", {})
     config = data.get("config_snapshot", {})
     return {
         "run_dir": str(path.parent),
@@ -131,12 +139,37 @@ def _summary_row(path: Path, data: Mapping[str, Any]) -> dict[str, Any]:
         "final_bsr": backdoor.get("bsr"),
         "cad_accuracy": cad.get("accuracy_drop"),
         "cad_macro_f1": cad.get("macro_f1_drop"),
+        "cad_weighted_f1": cad.get("weighted_f1_drop"),
+        "bsr_delta_vs_baseline": cad.get("bsr_delta_vs_baseline"),
+        "detection_tp": detection.get("tp"),
+        "detection_fp": detection.get("fp"),
+        "detection_tn": detection.get("tn"),
+        "detection_fn": detection.get("fn"),
         "detection_precision": detection.get("precision"),
         "detection_recall": detection.get("recall"),
         "detection_false_positive_rate": detection.get("false_positive_rate"),
         "stealth_mean_normalized_l2": stealth.get("mean_normalized_l2_distance"),
+        "stealth_mean_cosine_distance": stealth.get("mean_cosine_distance"),
+        "fairness_accuracy_gap": fairness.get("accuracy_gap"),
+        "fairness_macro_f1_gap": fairness.get("macro_f1_gap"),
+        "fairness_min_accuracy": fairness.get("min_accuracy"),
+        "fairness_min_macro_f1": fairness.get("min_macro_f1"),
+        "communication_upload_bytes": communication.get("upload_bytes"),
+        "communication_download_bytes": communication.get("download_bytes"),
         "communication_total_bytes": communication.get("total_bytes"),
+        "communication_total_mebibytes": communication.get("total_mebibytes"),
     }
+
+
+def _validate_summary_schema(path: Path, data: Mapping[str, Any]) -> None:
+    if data.get("schema") != "flids-resilience-summary-v1":
+        raise ValueError(f"unsupported or missing summary schema in {path}")
+    required = {"experiment_name", "config_snapshot", "dataset", "attack", "cad"}
+    missing = sorted(required - set(data))
+    if missing:
+        raise ValueError(f"summary {path} is missing required keys: {', '.join(missing)}")
+    if not isinstance(data["attack"], Mapping) or not isinstance(data["cad"], Mapping):
+        raise ValueError(f"summary {path} has malformed attack or cad sections")
 
 
 def aggregate_run_summaries(
@@ -149,11 +182,10 @@ def aggregate_run_summaries(
     if not summary_paths:
         raise FileNotFoundError(f"no summary.json files found below {runs_dir}")
     rows: list[dict[str, Any]] = []
-    summaries: list[dict[str, Any]] = []
     for path in summary_paths:
         data = read_json(path)
+        _validate_summary_schema(path, data)
         rows.append(_summary_row(path, data))
-        summaries.append({"run_dir": str(path.parent), "summary": json_safe(data)})
 
     destination = ensure_directory(output_dir or (runs_dir / "aggregate"))
     csv_path = destination / "aggregate_summary.csv"

@@ -8,8 +8,8 @@ service.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 
 import numpy as np
 
@@ -27,6 +27,8 @@ class TriggerSpec:
             raise ValueError("trigger must contain at least one feature")
         if len(set(self.feature_indices)) != len(self.feature_indices):
             raise ValueError("trigger feature indices must be unique")
+        if any(not np.isfinite(float(value)) for value in self.values):
+            raise ValueError("trigger values must be finite")
         if any(index < 0 or index >= input_dim for index in self.feature_indices):
             raise ValueError("trigger feature index outside input dimension")
         if not 0 <= self.target_class < num_classes:

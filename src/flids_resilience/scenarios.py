@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import copy
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 from .simulator import run_federated_experiment
 from .utils import deep_merge, ensure_directory, write_json
-
 
 DEMO_SCENARIOS: dict[str, dict[str, Any]] = {
     "no_attack_fedavg": {

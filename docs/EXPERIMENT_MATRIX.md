@@ -14,6 +14,7 @@ A matriz define o espaço experimental mínimo para avaliar utilidade, backdoor,
 | Dataset inicial | sintético |
 | Classes | benign, scan, bruteforce, exfiltration, c2_beacon |
 | Normalização | treino apenas |
+| Teste por cliente | holdout alinhado ao skew de treino por maior resto |
 | Baseline CAD | referência benigna emparelhada |
 | Clientes comprometidos | selecionados deterministicamente pela seed |
 
@@ -70,7 +71,7 @@ Deduplicação correta dos controles:
 - controles sem ataque: 1 fração × 4 particionamentos × 6 agregadores × 3 seeds = **72**;
 - total planejado: **720 execuções atacadas/controle primárias**.
 
-Cada execução atacada também pode conter uma referência benigna interna para CAD. Essa referência não deve ser confundida com a célula de controle principal da matriz.
+Cada execução atacada também pode conter uma referência benigna interna para CAD. Essa referência não deve ser confundida com a célula de controle principal da matriz. Para estimativa de tempo, contar a simulação emparelhada: no limite, 648 execuções atacadas com baseline interna implicam 1296 trajetórias federadas, além das 72 execuções de controle. Em campanhas grandes, uma otimização futura pode reutilizar baselines estritamente idênticas; antes disso, priorizar piloto e amostragem justificada em vez de esconder esse custo.
 
 ## 5. Estratificação recomendada antes da campanha completa
 
@@ -106,7 +107,7 @@ Executar matriz completa ou amostragem documentada com justificativa. Qualquer r
 - BSR final e por rodada;
 - CAD de accuracy, macro F1 e weighted F1;
 - distância L2 normalizada e distância de cosseno de updates comprometidos;
-- precision/recall/FPR de detecção;
+- precision/recall/FPR de detecção, lembrando que o screening é observacional e não altera a agregação;
 - custo idealizado de comunicação;
 - métricas finais por cliente;
 - fairness gap;
@@ -116,20 +117,20 @@ Executar matriz completa ou amostragem documentada com justificativa. Qualquer r
 
 ### 7.1 BSR versus fração comprometida
 
-Eixo x: fração comprometida.  
-Eixo y: BSR médio com intervalo.  
-Facetas: particionamento.  
-Cores/linhas: agregadores.  
-Painéis adicionais: estratégia.
+- Eixo x: fração comprometida.
+- Eixo y: BSR médio com intervalo.
+- Facetas: particionamento.
+- Cores/linhas: agregadores.
+- Painéis adicionais: estratégia.
 
 ### 7.2 Pareto CAD × BSR
 
-Eixo x: BSR.  
-Eixo y: CAD macro F1.  
-Pontos: células/seeds.  
-Cores: agregador.  
-Formas: estratégia.  
-Interpretação: região inferior-esquerda é preferível, dependendo da convenção dos eixos.
+- Eixo x: BSR.
+- Eixo y: CAD macro F1.
+- Pontos: células/seeds.
+- Cores: agregador.
+- Formas: estratégia.
+- Interpretação: nesta convenção, a região inferior-esquerda é preferível porque representa menor BSR e menor CAD.
 
 ### 7.3 Stealth por estratégia e defesa
 
@@ -141,7 +142,7 @@ Varredura de `z_threshold` em células de desenvolvimento. Curvas de recall e FP
 
 ### 7.5 Custo de comunicação
 
-Bytes idealizados por run e latência experimental observada. Separar claramente custo de comunicação de custo computacional.
+Bytes idealizados por run. Tempo wall-clock de execução poderá ser registrado separadamente como custo computacional aproximado, mas o simulador não mede latência real de rede; comunicação e computação devem permanecer conceitualmente separadas.
 
 ### 7.6 Fairness e per-class
 
@@ -171,7 +172,7 @@ Heatmap de recall por classe e gap de macro F1 por cliente, especialmente em `al
 Cada diretório deve conter:
 
 - `config_resolved.yaml`;
-- `summary.json`;
+- `summary.json`, incluindo bloco `environment` com versões e plataforma;
 - `round_metrics.csv`;
 - `client_metrics.csv`;
 - `dataset_profile.json`;

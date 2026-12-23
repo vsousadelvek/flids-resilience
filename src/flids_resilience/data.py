@@ -8,14 +8,13 @@ external packet capture or production data.
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
 
 import numpy as np
 
 from .utils import ensure_directory
-
 
 FEATURE_NAMES = (
     "duration_s",
@@ -51,6 +50,33 @@ class SyntheticDataset:
     y_test: np.ndarray
     feature_names: tuple[str, ...] = FEATURE_NAMES
     class_names: tuple[str, ...] = CLASS_NAMES
+
+    def __post_init__(self) -> None:
+        """Reject malformed arrays before they reach partitioning or training."""
+        for split, X, y in (
+            ("train", self.X_train, self.y_train),
+            ("test", self.X_test, self.y_test),
+        ):
+            if X.ndim != 2:
+                raise ValueError(f"{split} features must be a 2D array")
+            if y.ndim != 1:
+                raise ValueError(f"{split} labels must be a 1D array")
+            if len(X) != len(y):
+                raise ValueError(f"{split} features and labels have different lengths")
+            if len(y) == 0:
+                raise ValueError(f"{split} split must not be empty")
+            if not np.isfinite(X).all():
+                raise ValueError(f"{split} features contain non-finite values")
+            if not np.issubdtype(y.dtype, np.integer):
+                raise ValueError(f"{split} labels must use an integer dtype")
+            if int(np.min(y)) < 0 or int(np.max(y)) >= len(self.class_names):
+                raise ValueError(f"{split} labels outside the declared class range")
+        if self.X_train.shape[1] != len(self.feature_names):
+            raise ValueError("feature_names length does not match train feature dimension")
+        if self.X_test.shape[1] != self.X_train.shape[1]:
+            raise ValueError("train and test feature dimensions differ")
+        if len(set(self.class_names)) != len(self.class_names):
+            raise ValueError("class_names must be unique")
 
 
 # Broad class profiles. Values are deliberately plausible rather than copied
@@ -216,10 +242,14 @@ def make_synthetic_flows(
     class_proportions: Sequence[float] | np.ndarray = DEFAULT_CLASS_PROPORTIONS,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Generate a shuffled synthetic flow classification dataset."""
+    if int(n_samples) < 1:
+        raise ValueError("n_samples must be positive")
     rng = np.random.default_rng(seed)
     proportions = np.asarray(class_proportions, dtype=np.float64)
     if proportions.shape[0] != len(CLASS_NAMES):
         raise ValueError("class_proportions must match the number of classes")
+    if not np.isfinite(proportions).all() or np.any(proportions < 0.0) or proportions.sum() <= 0.0:
+        raise ValueError("class_proportions must be finite, non-negative, and have positive sum")
     proportions = proportions / proportions.sum()
     counts = rng.multinomial(int(n_samples), proportions)
 
@@ -241,6 +271,9 @@ def stratified_train_test_split(
     seed: int,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Create a deterministic stratified train/test split."""
+    test_fraction = float(test_fraction)
+    if not np.isfinite(test_fraction) or not 0.0 < test_fraction < 1.0:
+        raise ValueError("test_fraction must be in the interval (0, 1)")
     rng = np.random.default_rng(seed)
     train_indices: list[np.ndarray] = []
     test_indices: list[np.ndarray] = []
@@ -288,7 +321,11 @@ def normalize_train_test(
     )
 
 
-def save_dataset(dataset: SyntheticDataset, output_dir: str | Path) -> dict[str, str]:
+def save_dataset(
+    dataset: SyntheticDataset,
+    output_dir: str | Path,
+    generation: dict[str, object] | None = None,
+) -> dict[str, str]:
     """Persist a synthetic dataset in a compact, inspectable local format."""
     output_dir = ensure_directory(output_dir)
     arrays_path = output_dir / "synthetic_flows.npz"
@@ -304,9 +341,10 @@ def save_dataset(dataset: SyntheticDataset, output_dir: str | Path) -> dict[str,
         "format": "flids-synthetic-flows-v1",
         "feature_names": list(dataset.feature_names),
         "class_names": list(dataset.class_names),
-        "train_samples": int(len(dataset.y_train)),
-        "test_samples": int(len(dataset.y_test)),
+        "train_samples": len(dataset.y_train),
+        "test_samples": len(dataset.y_test),
         "arrays_file": arrays_path.name,
+        "generation": generation or {},
     }
     with metadata_path.open("w", encoding="utf-8", newline="\n") as handle:
         json.dump(metadata, handle, indent=2)
@@ -320,15 +358,39 @@ def load_dataset(dataset_dir: str | Path) -> SyntheticDataset:
     metadata_path = dataset_dir / "metadata.json"
     with metadata_path.open("r", encoding="utf-8") as handle:
         metadata = json.load(handle)
-    arrays_path = dataset_dir / metadata.get("arrays_file", "synthetic_flows.npz")
+    if metadata.get("format") != "flids-synthetic-flows-v1":
+        raise ValueError("metadata.json has an unsupported synthetic dataset format")
+    arrays_name = metadata.get("arrays_file", "synthetic_flows.npz")
+    if not isinstance(arrays_name, str) or not arrays_name.strip():
+        raise ValueError("metadata arrays_file must be a non-empty relative path")
+    arrays_path = Path(arrays_name)
+    dataset_root = dataset_dir.resolve()
+    resolved_arrays_path = (dataset_root / arrays_path).resolve()
+    if (
+        arrays_path.is_absolute()
+        or ".." in arrays_path.parts
+        or not resolved_arrays_path.is_relative_to(dataset_root)
+    ):
+        raise ValueError("metadata arrays_file must stay inside the dataset directory")
+    arrays_path = resolved_arrays_path
+    required_arrays = {"X_train", "y_train", "X_test", "y_test"}
+    feature_names = metadata.get("feature_names", list(FEATURE_NAMES))
+    class_names = metadata.get("class_names", list(CLASS_NAMES))
+    if not isinstance(feature_names, list) or not all(isinstance(x, str) and x for x in feature_names):
+        raise ValueError("metadata feature_names must be a list of non-empty strings")
+    if not isinstance(class_names, list) or not all(isinstance(x, str) and x for x in class_names):
+        raise ValueError("metadata class_names must be a list of non-empty strings")
     with np.load(arrays_path) as arrays:
+        missing = sorted(required_arrays - set(arrays.files))
+        if missing:
+            raise ValueError(f"dataset arrays are missing required keys: {', '.join(missing)}")
         return SyntheticDataset(
             X_train=arrays["X_train"].astype(np.float32),
             y_train=arrays["y_train"].astype(np.int64),
             X_test=arrays["X_test"].astype(np.float32),
             y_test=arrays["y_test"].astype(np.int64),
-            feature_names=tuple(metadata.get("feature_names", FEATURE_NAMES)),
-            class_names=tuple(metadata.get("class_names", CLASS_NAMES)),
+            feature_names=tuple(feature_names),
+            class_names=tuple(class_names),
         )
 
 
