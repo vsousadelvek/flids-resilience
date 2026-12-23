@@ -1,10 +1,11 @@
+import csv
 import json
 from pathlib import Path
 
 import pytest
 
 from flids_resilience.config import load_config
-from flids_resilience.reporting import aggregate_run_summaries
+from flids_resilience.reporting import aggregate_run_summaries, write_experiment_outputs
 from flids_resilience.simulator import run_federated_experiment
 from flids_resilience.utils import write_json
 
@@ -119,3 +120,17 @@ def test_aggregate_rejects_unsupported_summary_schema(tmp_path: Path):
 def test_write_json_rejects_nonfinite_values(tmp_path: Path):
     with pytest.raises(ValueError, match="Out of range float values"):
         write_json({"bad": float("nan")}, tmp_path / "bad.json")
+
+
+def test_round_metrics_preserves_benign_primary_mode(tmp_path: Path):
+    summary = {
+        "attack": {
+            "mode": "benign_baseline",
+            "rounds": [{"round": 1, "participating_client_ids": [0]}],
+        },
+        "dataset": {},
+    }
+    write_experiment_outputs(tmp_path, {}, summary)
+    with (tmp_path / "round_metrics.csv").open("r", encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert rows[0]["mode"] == "benign_baseline"

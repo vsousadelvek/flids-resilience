@@ -81,9 +81,11 @@ def write_experiment_outputs(
     write_yaml_file(config, run_dir / "config_resolved.yaml")
     write_json(summary, run_dir / "summary.json")
 
-    attack_records = summary.get("attack", {}).get("rounds", [])
+    attack_result = summary.get("attack", {})
+    attack_records = attack_result.get("rounds", [])
+    attack_mode = str(attack_result.get("mode", "attack"))
     write_json(attack_records, run_dir / "round_metrics.json")
-    write_csv([round_csv_row(record, "attack") for record in attack_records], run_dir / "round_metrics.csv")
+    write_csv([round_csv_row(record, attack_mode) for record in attack_records], run_dir / "round_metrics.csv")
 
     baseline = summary.get("baseline")
     if baseline:
